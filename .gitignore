@@ -1,0 +1,32 @@
+# --- Environnement & Secrets ---
+.env
+.env.local
+.env.*.local
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# --- Données & Fichiers lourds du projet ---
+dce_telecharges/
+*.zip
+*.pdf
+pgdata/
+data/mocks/
+
+# --- Logs & Celery ---
+*.log
+celerybeat-schedule*
+
+# --- IDE & Système ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

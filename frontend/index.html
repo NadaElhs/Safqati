@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de bord — Platform_IA</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+     <nav class="navbar">
+        <div class="navbar-brand">Platform_IA • Marchés Publics</div>
+        <div class="panel-actions">
+            <a href="/profil" class="btn btn-secondary" style="text-decoration: none;">Mon Profil</a>
+            <button class="btn btn-danger" onclick="API.logout()">Déconnexion</button>
+        </div>
+    </nav>
+    
+    <main class="main-container">
+        <div id="status-alert" class="alert"></div>
+
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Offres extraites</div>
+                <div class="kpi-value" id="kpi-total">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Volume d'estimation cumulé</div>
+                <div class="kpi-value" id="kpi-budget">0 MAD</div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Appels d'offres détectés</h2>
+                <div class="panel-actions">
+                    <button class="btn btn-secondary" onclick="chargerOffres()">Actualiser</button>
+                    <button class="btn btn-primary" onclick="lancerScraping()">Lancer le scraping</button>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Référence</th>
+                            <th>Objet du marché</th>
+                            <th>Lieu</th>
+                            <th>Estimation</th>
+                            <th>Caution</th>
+                            <th>Date limite</th>
+                            <th>Catégories</th>
+                            <th>Source</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-offres"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

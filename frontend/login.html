@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion — Platform_IA</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <div class="brand-header">
+                <h1>Platform_IA</h1>
+                <p>Veille & Scoring des Marchés Publics</p>
+            </div>
+
+            <div class="tabs">
+                <button id="tab-login" class="tab-btn active" onclick="switchTab('login')">Connexion</button>
+                <button id="tab-register" class="tab-btn" onclick="switchTab('register')">Inscription</button>
+            </div>
+
+            <div id="auth-alert" class="alert"></div>
+
+            <!-- Formulaire Connexion -->
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-email">Email professionnel</label>
+                    <input type="email" id="login-email" required placeholder="contact@entreprise.ma">
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Mot de passe</label>
+                    <input type="password" id="login-password" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Se connecter</button>
+            </form>
+
+            <!-- Formulaire Inscription -->
+            <form id="register-form" class="hidden">
+                <div class="form-group">
+                    <label for="reg-company">Raison sociale</label>
+                    <input type="text" id="reg-company" required placeholder="Ex: Atlas Data Solutions SARL">
+                </div>
+                <div class="form-group">
+                    <label for="reg-ice">ICE (15 chiffres)</label>
+                    <input type="text" id="reg-ice" required placeholder="001234567000089">
+                </div>
+                <div class="form-group">
+                    <label for="reg-email">Email professionnel</label>
+                    <input type="email" id="reg-email" required placeholder="contact@entreprise.ma">
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Mot de passe</label>
+                    <input type="password" id="reg-password" required minlength="6" placeholder="Minimum 6 caractères">
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Créer mon compte</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/auth.js"></script>
+</body>
+</html>

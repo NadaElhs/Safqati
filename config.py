@@ -1,0 +1,27 @@
+import os
+
+class Settings:
+    # Base de données & Celery (lus depuis docker-compose.yml)
+    DATABASE_URL: str = os.getenv(
+        "DATABASE_URL",
+        "postgresql://admin:secretpassword@db:5432/marchespublics"
+    )
+    CELERY_BROKER_URL: str = os.getenv("CELERY_BROKER_URL", "redis://redis:6379/0")
+    CELERY_RESULT_BACKEND: str = os.getenv("CELERY_RESULT_BACKEND", "redis://redis:6379/0")
+
+    # Scraping MarcheFacile
+    URL_LOGIN: str = "https://marchefacile.ma/connexion"
+    URL_RECHERCHE: str = "https://marchefacile.ma/marches"
+    MARCHEFACILE_EMAIL: str = os.getenv("MARCHEFACILE_EMAIL", "anass2moulim1@gmail.com")
+    MARCHEFACILE_PASSWORD: str = os.getenv("MARCHEFACILE_PASSWORD", "z)snM@L+sAa55yk")
+
+    # Dossier de téléchargement (monté en volume dans Docker)
+    DOSSIER_TELECHARGEMENT: str = "/app/dce_telecharges"
+
+    # Authentification (prêt pour votre futur code JWT)
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "super_secret_key_a_changer")
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+
+settings = Settings()
+os.makedirs(settings.DOSSIER_TELECHARGEMENT, exist_ok=True)
