@@ -1,5 +1,5 @@
 services:
-  # 1. La Base de données (inchangée)
+  # 1. La Base de données
   db:
     image: pgvector/pgvector:pg16
     container_name: pme_market_db
@@ -12,51 +12,74 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
-  # 2. Le Message Broker (inchangé)
+  # 2. Le Message Broker
   redis:
     image: redis:alpine
     container_name: pme_market_redis
     ports:
       - "6379:6379"
 
-  # 3. Le Serveur Web (FastAPI)
+# 3. Stockage Objet Cloud (MinIO)
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: pme_market_minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: secretpassword
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  # 4. Le Serveur Web (FastAPI)
   api:
     build: .
     image: platform_ia_app:latest
     container_name: platform_ia_api
-    # CORRECTION ICI : "app:app" au lieu de "main:app" (si votre fichier est app.py)
     command: uvicorn app:app --host 0.0.0.0 --port 8000 --reload
     ports:
       - "8000:8000"
     volumes:
       - .:/app
-    environment: 
+    environment:
       - DATABASE_URL=postgresql://admin:secretpassword@db:5432/marchespublics
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=admin
+      - MINIO_SECRET_KEY=secretpassword
+      - MINIO_BUCKET=dce-files
     depends_on:
       - db
       - redis
+      - minio
 
-  # 4. Le Travailleur de l'ombre (Celery + Playwright)
+  # 5. Le Travailleur de l'ombre (Celery + Playwright)
   worker:
     build: .
     image: platform_ia_app:latest
     container_name: platform_ia_celery_worker
-    # CORRECTION ICI : "app.celery_app" au lieu de "main.celery_app"
     command: celery -A services.celery_worker.celery_app worker --loglevel=info
     volumes:
       - .:/app
-      - ./dce_telecharges:/app/dce_telecharges # Dossier partagé pour stocker les ZIP
+      - ./dce_telecharges:/app/dce_telecharges
     environment:
       - PYTHONUNBUFFERED=1
       - DATABASE_URL=postgresql://admin:secretpassword@db:5432/marchespublics
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=admin
+      - MINIO_SECRET_KEY=secretpassword
+      - MINIO_BUCKET=dce-files
     depends_on:
       - db
       - redis
-    shm_size: '1gb' # TRÈS IMPORTANT pour Playwright
+      - minio
+    shm_size: '1gb'
 
 volumes:
   pgdata:
+  minio_data:

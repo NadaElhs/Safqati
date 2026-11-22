@@ -9,6 +9,7 @@ from services.scraper_service import (
     telecharger_dce_portail_officiel,
 )
 from services.scoring_services import verifier_compatibilite_offre
+from services.storage_service import uploader_dce_vers_minio
 
 celery_app = Celery(
     "worker",
@@ -97,14 +98,16 @@ def tache_scraping_asynchrone():
                     resultat_dce = telecharger_dce_portail_officiel(page, nouvelle_offre.reference_id)
 
                     if resultat_dce:
-                        chemin_final, nom_fichier = resultat_dce
+                        chemin_temporaire, nom_fichier = resultat_dce
+                        chemin_minio = uploader_dce_vers_minio(chemin_temporaire, nom_fichier)
+
                         db.merge(TenderDocuments(
                             reference_offre=nouvelle_offre.reference_id,
-                            chemin_local_zip=chemin_final,
+                            chemin_local_zip=chemin_minio,
                             nom_fichier=nom_fichier,
                         ))
                         db.commit()  # Sauvegarde atomique : Tender + Alert(s) + TenderDocuments
-                        print(f"🎉 Succès : {nom_fichier} téléchargé et offre enregistrée en base !")
+                        print(f"🎉 Succès : {nom_fichier} stocké sur MinIO ({chemin_minio}) !")
                     else:
                         print(f"⚠️ Échec du téléchargement DCE pour {nouvelle_offre.reference_id}. Annulation (rollback).")
                         db.rollback()
