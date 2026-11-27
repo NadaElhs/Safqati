@@ -1,6 +1,6 @@
 import uuid
 import datetime
-from sqlalchemy import Column, String, Boolean, Numeric, DateTime, ForeignKey
+from sqlalchemy import Column, String, Boolean, Numeric, DateTime, ForeignKey, Text, func
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import relationship
 from database import Base
@@ -31,7 +31,7 @@ class TenderDocuments(Base):
     chemin_local_zip = Column(String, nullable=False)
     nom_fichier = Column(String, nullable=False)
     date_telechargement = Column(DateTime, default=datetime.datetime.utcnow)
-    statut = Column(String, default="A_PARSER", nullable=False, index=True)
+    status = Column(String, default="A_PARSER", nullable=False, index=True)
     contenu_markdown = Column(Text, nullable=True)
     donnees_extraites = Column(JSONB, nullable=True)
     date_maj = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

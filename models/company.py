@@ -16,7 +16,7 @@ class CompanyAccount(Base):
     date_inscription = Column(DateTime, default=datetime.datetime.utcnow)
 
     profil = relationship("Company", back_populates="compte", uselist=False, cascade="all, delete-orphan")
-    alertes = relationship("Alert", back_populates="compte", cascade="all, delete-orphan")
+    
 
 
 class Company(Base):
@@ -31,3 +31,4 @@ class Company(Base):
     sous_categories_acceptees = Column(JSONB, default=list)
 
     compte = relationship("CompanyAccount", back_populates="profil")
+    alertes = relationship("Alert", back_populates="compte", cascade="all, delete-orphan")

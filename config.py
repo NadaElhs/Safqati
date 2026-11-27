@@ -26,5 +26,11 @@ class Settings:
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
+    # Stockage Cloud MinIO (S3)
+    MINIO_ENDPOINT: str = os.getenv("MINIO_ENDPOINT", "http://minio:9000")
+    MINIO_ACCESS_KEY: str = os.getenv("MINIO_ACCESS_KEY", "admin")
+    MINIO_SECRET_KEY: str = os.getenv("MINIO_SECRET_KEY", "secretpassword")
+    MINIO_BUCKET: str = os.getenv("MINIO_BUCKET", "dce-files")
+
 settings = Settings()
 os.makedirs(settings.DOSSIER_TELECHARGEMENT, exist_ok=True)

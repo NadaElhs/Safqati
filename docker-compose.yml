@@ -21,7 +21,22 @@ services:
     ports:
       - "6379:6379"
 
-  # 3. Serveur Web (FastAPI)
+  # 3. Stockage Objet Cloud (MinIO)
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: pme_market_minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: secretpassword
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  # 4. Serveur Web (FastAPI)
   api:
     build: .
     image: platform_ia_app:latest
@@ -36,11 +51,16 @@ services:
       - DATABASE_URL=postgresql://admin:secretpassword@db:5432/marchespublics
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=admin
+      - MINIO_SECRET_KEY=secretpassword
+      - MINIO_BUCKET=dce-files
     depends_on:
       - db
       - redis
+      - minio
 
-  # 4. Worker asynchrone (Celery + Playwright + Futurs Agents)
+  # 5. Worker asynchrone (Celery + Playwright + Futurs Agents)
   worker:
     build: .
     image: platform_ia_app:latest
@@ -55,10 +75,16 @@ services:
       - DATABASE_URL=postgresql://admin:secretpassword@db:5432/marchespublics
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=admin
+      - MINIO_SECRET_KEY=secretpassword
+      - MINIO_BUCKET=dce-files
     depends_on:
       - db
       - redis
+      - minio
     shm_size: '1gb'
 
 volumes:
   pgdata:
+  minio_data:
