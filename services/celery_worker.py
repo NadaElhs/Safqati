@@ -83,7 +83,7 @@ def tache_scraping_asynchrone():
                             print(f"   ✅ [Profil: {profil_client.id_profil}] MATCH !")
                             telechargement_requis = True
                             db.add(Alert(
-                                id_compte=profil_client.id_compte,
+                                id_profil=profil_client.id_profil,
                                 reference_offre=nouvelle_offre.reference_id,
                                 motif_validation=raison,
                             ))
