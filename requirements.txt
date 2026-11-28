@@ -9,8 +9,5 @@ packaging
 tzdata
 bcrypt
 pyjwt
-<<<<<<< HEAD
 python-dotenv
-=======
 boto3
->>>>>>> branch-binome1
