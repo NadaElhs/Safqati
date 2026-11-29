@@ -2,7 +2,7 @@ fastapi
 uvicorn
 celery
 redis
-sqlalchemy
+sqlalchemy<2.1
 psycopg2-binary
 playwright==1.49.0
 packaging
@@ -11,3 +11,5 @@ bcrypt
 pyjwt
 python-dotenv
 boto3
+ollama
+pytest

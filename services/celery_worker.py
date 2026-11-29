@@ -1,8 +1,11 @@
 from celery import Celery
 from playwright.sync_api import sync_playwright
+from sqlalchemy import select
 from config import settings
 from database import SessionLocal
 from models import Company, Tender, TenderDocuments, Alert
+from models.tender import StatutDCE
+from services.extraction_service import analyser_dce
 from services.scraper_service import (
     recuperer_urls_offres,
     extraire_metadata_offre,
@@ -121,3 +124,47 @@ def tache_scraping_asynchrone():
         print(f"❌ Erreur globale Celery : {e}")
     finally:
         db.close()
+
+
+@celery_app.task
+def tache_analyser_dce(reference_offre: str) -> str:
+    """Tâche Celery (Binôme 3) : analyse un DCE précis identifié par reference_offre."""
+    db = SessionLocal()
+    try:
+        dce = db.scalars(
+            select(TenderDocuments)
+            .where(TenderDocuments.reference_offre == reference_offre)
+            .with_for_update(skip_locked=True)
+            .limit(1)
+        ).first()
+        if dce is None:
+            return f"DCE introuvable ou verrouillé pour {reference_offre}"
+        if dce.status == StatutDCE.A_PARSER.value:
+            return f"DCE {reference_offre} encore en statut A_PARSER"
+        analyser_dce(db, dce)
+        return f"DCE {reference_offre} -> {dce.status}"
+    finally:
+        db.close()
+
+
+@celery_app.task
+def tache_analyser_dce_en_attente() -> int:
+    """Tâche Celery (Binôme 3) : traite tous les DCE ayant le statut A_ANALYSER."""
+    traites = 0
+    while True:
+        db = SessionLocal()
+        try:
+            dce = db.scalars(
+                select(TenderDocuments)
+                .where(TenderDocuments.status == StatutDCE.A_ANALYSER.value)
+                .order_by(TenderDocuments.date_telechargement)
+                .with_for_update(skip_locked=True)
+                .limit(1)
+            ).first()
+            if dce is None:
+                break
+            analyser_dce(db, dce)
+            traites += 1
+        finally:
+            db.close()
+    return traites

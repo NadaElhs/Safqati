@@ -55,6 +55,10 @@ services:
       - MINIO_ACCESS_KEY=admin
       - MINIO_SECRET_KEY=secretpassword
       - MINIO_BUCKET=dce-files
+      - OLLAMA_HOST=http://host.docker.internal:11434
+      - OLLAMA_MODEL=llama3.2:3b
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - db
       - redis
@@ -79,6 +83,10 @@ services:
       - MINIO_ACCESS_KEY=admin
       - MINIO_SECRET_KEY=secretpassword
       - MINIO_BUCKET=dce-files
+      - OLLAMA_HOST=http://host.docker.internal:11434
+      - OLLAMA_MODEL=llama3.2:3b
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - db
       - redis
