@@ -1,10 +1,10 @@
-# Variables sensibles
+# Variables d'environnement
 .env
 .env.*
 !.env.example
 
 # Git
-.git
+.git/
 .gitignore
 
 # Cache Python
@@ -12,21 +12,27 @@ __pycache__/
 **/__pycache__/
 *.pyc
 *.pyo
+.pytest_cache/
 
 # Environnements virtuels
 venv/
 .venv/
 
+# Documentation locale
+docs/
+
 # Documents téléchargés
 dce_telecharges/
-
-# Logs
-*.log
 
 # IDE
 .vscode/
 .idea/
 
 # Fichiers temporaires
-celerybeat-schedule*
-.pytest_cache/
+*.log
+*.tmp
+*.bak
+
+# Système
+.DS_Store
+Thumbs.db
