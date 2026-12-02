@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends , HTTPException
 from sqlalchemy.orm import Session
 from typing import List
 from routers.auth import get_current_user
@@ -12,8 +12,15 @@ router = APIRouter(prefix="/api", tags=["Offres & Scraping"])
 
 
 @router.post("/lancer-extraction")
-def declencher_extraction(current_user: CompanyAccount = Depends(get_current_user)):
-    tache = tache_scraping_asynchrone.delay()
+def declencher_extraction(current_user: CompanyAccount = Depends(get_current_user) , db: Session = Depends(get_db)):
+    company = db.query(Company).filter(Company.id_compte == current_user.id_compte).first()
+    if not company:
+        raise HTTPException(
+            status_code=404,
+            detail="Profil entreprise introuvable"
+        )
+
+    tache = tache_scraping_asynchrone.delay(str(company.id_profil))
     return {
         "message": "Scraping lancé en arrière-plan",
         "task_id": tache.id,

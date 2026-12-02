@@ -6,7 +6,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: admin
-      POSTGRES_PASSWORD: secretpassword
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD dans .env}
       POSTGRES_DB: marchespublics
     ports:
       - "5432:5432"
@@ -29,7 +29,7 @@ services:
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: admin
-      MINIO_ROOT_PASSWORD: secretpassword
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?Definir MINIO_SECRET_KEY dans .env}
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -40,6 +40,8 @@ services:
   api:
     build: .
     image: platform_ia_app:latest
+    env_file:
+      - .env
     container_name: platform_ia_api
     restart: unless-stopped
     command: uvicorn app:app --host 0.0.0.0 --port 8000 --reload
@@ -48,12 +50,12 @@ services:
     volumes:
       - .:/app
     environment:
-      - DATABASE_URL=postgresql://admin:secretpassword@db:5432/marchespublics
+      - DATABASE_URL=${DATABASE_URL:?Definir DATABASE_URL dans .env}
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
       - MINIO_ENDPOINT=http://minio:9000
       - MINIO_ACCESS_KEY=admin
-      - MINIO_SECRET_KEY=secretpassword
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?Definir MINIO_SECRET_KEY dans .env}
       - MINIO_BUCKET=dce-files
     depends_on:
       - db
@@ -64,27 +66,63 @@ services:
   worker:
     build: .
     image: platform_ia_app:latest
+    env_file:
+      - .env
     container_name: platform_ia_celery_worker
     restart: unless-stopped
-    command: celery -A services.celery_worker.celery_app worker --loglevel=info
+    command: celery -A services.celery_worker.celery_app worker --loglevel=info --concurrency=1
     volumes:
       - .:/app
       - ./dce_telecharges:/app/dce_telecharges
     environment:
       - PYTHONUNBUFFERED=1
-      - DATABASE_URL=postgresql://admin:secretpassword@db:5432/marchespublics
+      - DATABASE_URL=${DATABASE_URL:?Definir DATABASE_URL dans .env}
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
       - MINIO_ENDPOINT=http://minio:9000
       - MINIO_ACCESS_KEY=admin
-      - MINIO_SECRET_KEY=secretpassword
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?Definir MINIO_SECRET_KEY dans .env}
       - MINIO_BUCKET=dce-files
+      - SMTP_HOST=smtp.gmail.com
+      - SMTP_PORT=587
+      - SMTP_USER=${SMTP_USER:?Definir SMTP_USER dans .env}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:?Definir SMTP_PASSWORD dans .env}
+      - SMTP_FROM_NAME=Plateforme IA Marchés Publics
+
     depends_on:
       - db
       - redis
       - minio
     shm_size: '1gb'
 
+
+  # 6. Planificateur de la veille automatique (Celery Beat)
+  beat:
+    build: .
+    image: platform_ia_app:latest
+    container_name: platform_ia_celery_beat
+    restart: unless-stopped
+    command: celery -A services.celery_worker.celery_app beat --loglevel=info --schedule=/beat-data/celerybeat-schedule
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+      - beat_data:/beat-data
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DATABASE_URL=${DATABASE_URL:?Definir DATABASE_URL dans .env}
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=admin
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?Definir MINIO_SECRET_KEY dans .env}
+      - MINIO_BUCKET=dce-files
+    depends_on:
+      - db
+      - redis
+      - minio
+
 volumes:
   pgdata:
   minio_data:
+  beat_data:
