@@ -5,19 +5,19 @@ import ollama
 from config import settings
 from schemas.extraction import DonneesExtraitesLLM
 
-CONSIGNE = """Tu es un assistant qui extrait des informations d'un cahier des charges de marche public marocain.
+CONSIGNE = """Tu es un assistant qui extrait des informations d'un cahier des charges de marche public marocain (en francais et/ou en arabe).
 
 Regles strictes :
 - Reponds uniquement avec un JSON qui respecte le schema fourni.
-- Les montants sont des nombres, sans espaces ni devise (1 200 000,00 devient 1200000).
+- Les montants sont des nombres, sans espaces ni devise (1 200 000,00 ou 1.250.000,00 devient 1200000 ou 1250000).
 - N'invente jamais une valeur. Si une information n'est pas dans le texte, mets null.
 - N'effectue aucun calcul : recopie les valeurs ecrites dans le texte. Si la caution definitive est donnee en pourcentage, remplis caution_definitive_pourcentage et mets caution_definitive_montant a null (et inversement).
-- budget_estime : le montant estimatif du marche. Il peut s'appeler "montant estimatif", "estimation du maitre d'ouvrage", "estimation des prestations ou des travaux" ou "montant du marche".
-- caution_provisoire : "caution provisoire" ou "cautionnement provisoire".
-- Caution definitive : "caution definitive" ou "cautionnement definitif".
-- Delai d'execution : donne le nombre et l'unite (jours, semaines ou mois) tels qu'ecrits dans le texte, sans convertir. Ne prends pas le delai de garantie ou de paiement.
+- budget_estime : le montant estimatif du marche ("montant estimatif", "estimation du maitre d'ouvrage", "التقدير المالي", "تقدير صاحب المشروع").
+- caution_provisoire : "caution provisoire", "cautionnement provisoire", "الكفالة المؤقتة".
+- Caution definitive : "caution definitive", "cautionnement definitif", "الكفالة النهائية".
+- Delai d'execution : donne le nombre et l'unite ("jours", "semaines" ou "mois") tels qu'ecrits dans le texte, sans convertir ("أجل التنفيذ", "أجل التسليم" : يوما/أيام -> "jours", أسبوع/أسابيع -> "semaines", شهر/شهرا/أشهر -> "mois"). Ne prends pas le delai de garantie ("الضمان" ou "delai de garantie") ou de paiement.
 - Ne confonds pas la caution provisoire, la caution definitive et le budget du marche.
-- La devise est un code : "dirhams", "DH" ou "MAD" donnent "MAD" ; "euros" donne "EUR"."""
+- La devise est un code : "dirhams", "DH", "MAD", "درهم" ou "دراهم" donnent "MAD" ; "euros", "أورو" ou "يورو" donnent "EUR"."""
 
 EXEMPLE_TEXTE = """## Article 7 : Estimation et garanties
 L'estimation des travaux etablie par le maitre d'ouvrage s'eleve a 4 000 000,00 DH TTC.

@@ -55,14 +55,15 @@ def verifier(resultat: DonneesExtraites, texte: str) -> DonneesExtraites:
 
 def trouver_source_motif(
     motif: str,
-    pages: list[tuple[int | None, str]],
+    pages: list[tuple[str | None, int | None, str]],
     flags: int = 0,
 ) -> SourceChamp | None:
     """Cherche un motif regex page par page et retourne la première source trouvée."""
-    for num_page, contenu in pages:
+    for fichier, num_page, contenu in pages:
         m = re.search(motif, contenu, flags)
         if m:
             return SourceChamp(
+                fichier=fichier,
                 page=num_page,
                 extrait=_extraire_ligne_autour(contenu, m.start(), m.end()),
             )
@@ -71,19 +72,19 @@ def trouver_source_motif(
 
 def trouver_source_nombre(
     valeur: float,
-    pages: list[tuple[int | None, str]],
+    pages: list[tuple[str | None, int | None, str]],
     mot_cle_contexte: str | None = None,
 ) -> SourceChamp | None:
-    """Retrouve la page et l'extrait d'un nombre, en priorisant le contexte s'il est fourni."""
+    """Retrouve le fichier, la page et l'extrait d'un nombre, en priorisant le contexte s'il est fourni."""
     regle = _motif_nombre(valeur)
     if regle is None:
         regle = re.escape(str(valeur))
 
     if mot_cle_contexte:
-        for num_page, contenu in pages:
+        for fichier, num_page, contenu in pages:
             for m in re.finditer(regle, contenu):
                 ligne = _extraire_ligne_autour(contenu, m.start(), m.end())
                 if re.search(mot_cle_contexte, ligne, re.IGNORECASE):
-                    return SourceChamp(page=num_page, extrait=ligne)
+                    return SourceChamp(fichier=fichier, page=num_page, extrait=ligne)
 
     return trouver_source_motif(regle, pages)

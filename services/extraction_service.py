@@ -5,37 +5,54 @@ from sqlalchemy.orm import Session
 
 from models.tender import StatutDCE, TenderDocuments
 from schemas.extraction import DonneesExtraites, DonneesExtraitesLLM
-from services.decoupage_service import decouper, extraire_pages, filtrer_pertinents
+from services.decoupage_service import (
+    decouper,
+    extraire_pages,
+    filtrer_pertinents,
+    normaliser_texte,
+)
 from services.llm_service import appeler_llm
 from services.verification_service import trouver_source_motif, trouver_source_nombre, verifier
 
 CHAMPS_CLES = ("budget_estime", "delai_valeur", "caution_provisoire")
 CONTEXTES_CHAMPS = {
-    "budget_estime": r"estim|budget|montant",
-    "caution_provisoire": r"provisoire|caution",
-    "caution_definitive_montant": r"d[ée]finitif|d[ée]finitive",
-    "caution_definitive_pourcentage": r"d[ée]finitif|d[ée]finitive|%",
+    "budget_estime": r"estim|budget|montant|تقدير|مبلغ",
+    "caution_provisoire": r"provisoire|caution|كفالة|مؤقتة",
+    "caution_definitive_montant": r"d[ée]finitif|d[ée]finitive|نهائية",
+    "caution_definitive_pourcentage": r"d[ée]finitif|d[ée]finitive|نهائية|%",
 }
 
 
 def detecter_devise(texte: str) -> str | None:
-    t = texte.lower()
-    if re.search(r"dirhams?|\bdhs?\b|\bmad\b", t):
+    t = normaliser_texte(texte).lower()
+    if re.search(r"dirhams?|\bdhs?\b|\bmad\b|درهم|دراهم", t):
         return "MAD"
-    if re.search(r"euros?|\beur\b|€", t):
+    if re.search(r"euros?|\beur\b|€|أورو|يورو", t):
         return "EUR"
     return None
 
 
 def detecter_delai(texte: str) -> tuple[int, str] | None:
-    t = texte.lower()
+    t = normaliser_texte(texte).lower()
     m = re.search(r"d[ée]lai[^.]{0,200}?(\d+)\)?\s*(jours?|semaines?|mois)", t)
-    if not m:
-        return None
-    unite = {"jour": "jours", "semaine": "semaines", "mois": "mois"}[
-        re.match(r"jour|semaine|mois", m.group(2)).group(0)
-    ]
-    return int(m.group(1)), unite
+    if m:
+        unite = {"jour": "jours", "semaine": "semaines", "mois": "mois"}[
+            re.match(r"jour|semaine|mois", m.group(2)).group(0)
+        ]
+        return int(m.group(1)), unite
+
+    m_ar = re.search(
+        r"(?:أجل|اجل)\s+(?:التنفيذ|التسليم|الإنجاز|الانجاز)[^\n.]{0,80}?(\d+)\s*(يوم|يوما|أيام|ايام|أسبوع|اسبوع|أسابيع|اسابيع|شهر|شهرا|أشهر|اشهر)",
+        t,
+    )
+    if m_ar:
+        u = m_ar.group(2)
+        if u in ("يوم", "يوما", "أيام", "ايام"):
+            return int(m_ar.group(1)), "jours"
+        if u in ("أسبوع", "اسبوع", "أسابيع", "اسابيع"):
+            return int(m_ar.group(1)), "semaines"
+        return int(m_ar.group(1)), "mois"
+    return None
 
 
 def completer(resultat: DonneesExtraites, texte: str) -> DonneesExtraites:
@@ -75,7 +92,7 @@ def _suffisant(r: DonneesExtraites) -> bool:
 
 
 def enrichir_sources(resultat: DonneesExtraites, texte: str) -> DonneesExtraites:
-    """Rattache chaque champ extrait à sa page source et à son extrait dans le Markdown."""
+    """Rattache chaque champ extrait à son fichier, sa page source et son extrait."""
     pages = extraire_pages(texte)
     sources = {}
 
@@ -87,11 +104,16 @@ def enrichir_sources(resultat: DonneesExtraites, texte: str) -> DonneesExtraites
                 sources[champ] = src
 
     if resultat.delai_valeur is not None and resultat.delai_unite is not None:
-        motif_delai = rf"d[ée]lai[^.\n]{{0,120}}?{resultat.delai_valeur}\)?\s*{resultat.delai_unite}"
+        unites_ar = {
+            "jours": r"jours?|يوم|يوما|أيام|ايام",
+            "semaines": r"semaines?|أسبوع|اسبوع|أسابيع|اسابيع",
+            "mois": r"mois|شهر|شهرا|أشهر|اشهر",
+        }[resultat.delai_unite]
+        motif_delai = rf"(?:d[ée]lai|أجل|اجل)[^.\n]{{0,120}}?{resultat.delai_valeur}\)?\s*(?:{unites_ar})"
         src = trouver_source_motif(motif_delai, pages, flags=re.IGNORECASE)
         if not src:
             src = trouver_source_motif(
-                rf"\b{resultat.delai_valeur}\)?\s*{resultat.delai_unite}",
+                rf"\b{resultat.delai_valeur}\)?\s*(?:{unites_ar})",
                 pages,
                 flags=re.IGNORECASE,
             )
@@ -99,7 +121,11 @@ def enrichir_sources(resultat: DonneesExtraites, texte: str) -> DonneesExtraites
             sources["delai"] = src
 
     if resultat.devise is not None:
-        motif_devise = r"dirhams?|\bdhs?\b|\bmad\b" if resultat.devise == "MAD" else r"euros?|\beur\b|€"
+        motif_devise = (
+            r"dirhams?|\bdhs?\b|\bmad\b|درهم|دراهم"
+            if resultat.devise == "MAD"
+            else r"euros?|\beur\b|€|أورو|يورو"
+        )
         src = trouver_source_motif(motif_devise, pages, flags=re.IGNORECASE)
         if src:
             sources["devise"] = src
@@ -120,6 +146,7 @@ def extraire_morceau(texte: str, tentatives: int = 2) -> DonneesExtraites:
 
 
 def extraire(texte: str, tentatives: int = 2) -> DonneesExtraites:
+    texte = normaliser_texte(texte)
     morceaux = decouper(texte)
     if len(morceaux) > 1:
         morceaux = filtrer_pertinents(morceaux)

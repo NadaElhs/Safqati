@@ -6,7 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class SourceChamp(BaseModel):
-    page: int | None = Field(None, description="Numéro de page dans le DCE source")
+    fichier: str | None = Field(None, description="Fichier source dans le DCE (ex: 02_RC/RC.pdf)")
+    page: int | None = Field(None, description="Numéro de page dans le fichier source")
     extrait: str = Field(..., description="Extrait exact du texte justifiant la valeur")
 
 
