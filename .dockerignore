@@ -1,0 +1,32 @@
+# Variables sensibles
+.env
+.env.*
+!.env.example
+
+# Git
+.git
+.gitignore
+
+# Cache Python
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Environnements virtuels
+venv/
+.venv/
+
+# Documents téléchargés
+dce_telecharges/
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# Fichiers temporaires
+celerybeat-schedule*
+.pytest_cache/

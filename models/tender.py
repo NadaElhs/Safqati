@@ -17,6 +17,7 @@ class Tender(Base):
     sous_categories = Column(JSONB, default=list)
     date_limite = Column(DateTime, nullable=True)
     date_extraction = Column(DateTime, default=datetime.datetime.utcnow)
+    date_matching_global = Column(DateTime(timezone=True), nullable=True)
 
     alertes = relationship("Alert", back_populates="offre")
     dce = relationship("TenderDocuments", back_populates="offre", uselist=False)

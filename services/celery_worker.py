@@ -1,15 +1,22 @@
+import os
 from celery import Celery
 from playwright.sync_api import sync_playwright
 from config import settings
 from database import SessionLocal
-from models import Company, Tender, TenderDocuments, Alert
+from models import Company, Tender, TenderDocuments
 from services.scraper_service import (
     recuperer_urls_offres,
     extraire_metadata_offre,
     telecharger_dce_portail_officiel,
 )
-from services.scoring_services import verifier_compatibilite_offre
+from services.matching_service import matcher_offre
+from services.notifications import envoyer_alerte_email
 from services.storage_service import uploader_dce_vers_minio
+from datetime import datetime, timezone
+from services.tender_service import (
+    necessite_matching_global,
+    marquer_matching_global
+)
 
 celery_app = Celery(
     "worker",
@@ -18,11 +25,47 @@ celery_app = Celery(
 )
 
 
+# Celery Beat : intervalle configurable (en secondes).
+intervalle_veille = float(os.getenv("VEILLE_INTERVAL_SECONDS", "900"))
+if intervalle_veille <= 0:
+    raise ValueError("VEILLE_INTERVAL_SECONDS doit être positif")
+
+celery_app.conf.timezone = "Africa/Casablanca"
+celery_app.conf.beat_schedule = {
+    "veille-automatique-marches-publics": {
+        "task": "services.celery_worker.tache_veille_automatique",
+        "schedule": intervalle_veille,
+        "options": {"expires": intervalle_veille},
+    },
+}
+
+
 @celery_app.task
-def tache_scraping_asynchrone():
+def tache_scraping_asynchrone(id_profil: str):
+    return executer_scraping(id_profil=id_profil)
+
+
+@celery_app.task(name="services.celery_worker.tache_veille_automatique")
+def tache_veille_automatique():
+    return executer_scraping(automatique=True)
+
+
+def executer_scraping(id_profil=None, automatique=False):
     db = SessionLocal()
     try:
-        profils_clients = db.query(Company).all()
+        if automatique:
+            profils_clients = db.query(Company).all()
+        else:
+            if id_profil is None:
+                raise ValueError("Identifiant du profil obligatoire")
+            profils_clients = (
+                db.query(Company)
+                .filter(Company.id_profil == id_profil)
+                .all()
+            )
+
+        mode = "AUTOMATIQUE" if automatique else "MANUEL"
+        print(f"Mode de scraping : {mode}")
         if not profils_clients:
             print("Aucun profil client en base. Fin de tâche.")
             return
@@ -64,6 +107,12 @@ def tache_scraping_asynchrone():
                     page.wait_for_timeout(3000)
 
                     offre_extraite = extraire_metadata_offre(page)
+                    if automatique and not necessite_matching_global(
+                        db, offre_extraite["reference_id"]
+                    ):
+                        print("⏭️ Offre déjà traitée globalement.")
+                        continue
+
                     nouvelle_offre = Tender(
                         reference_id=offre_extraite["reference_id"],
                         titre=offre_extraite["title"],
@@ -74,43 +123,78 @@ def tache_scraping_asynchrone():
                         caution_mad=offre_extraite["caution_mad"],
                         sous_categories=offre_extraite["sous_categories"],
                     )
-                    db.merge(nouvelle_offre)
+                    nouvelle_offre = db.merge(nouvelle_offre)
+                    db.commit()
 
-                    telechargement_requis = False
-                    for profil_client in profils_clients:
-                        est_valide, raison = verifier_compatibilite_offre(nouvelle_offre, profil_client)
-                        if est_valide:
-                            print(f"   ✅ [Profil: {profil_client.id_profil}] MATCH !")
-                            telechargement_requis = True
-                            db.add(Alert(
-                                id_profil=profil_client.id_profil,
-                                reference_offre=nouvelle_offre.reference_id,
-                                motif_validation=raison,
-                            ))
-                        else:
-                            print(f"   ❌ [Profil: {profil_client.id_profil}] Rejeté ({raison})")
+                    telechargement_requis, alertes_a_notifier = matcher_offre(
+                        db,
+                        nouvelle_offre,
+                        profils_clients
+                    )
 
                     if not telechargement_requis:
-                        print(f"⏭️ Aucun match pour {nouvelle_offre.reference_id}. Annulation (rollback).")
-                        db.rollback()
+                        if automatique:
+                            marquer_matching_global(nouvelle_offre)
+                        db.commit()
+                        print(
+                            f"⏭️ Offre {nouvelle_offre.reference_id} "
+                            "enregistrée, mais aucun profil compatible."
+                        )
                         continue
 
-                    resultat_dce = telecharger_dce_portail_officiel(page, nouvelle_offre.reference_id)
+                    dce_existant = db.query(TenderDocuments).filter(
+                        TenderDocuments.reference_offre == nouvelle_offre.reference_id
+                    ).first()
 
-                    if resultat_dce:
+                    if not dce_existant:
+                        resultat_dce = telecharger_dce_portail_officiel(
+                            page, nouvelle_offre.reference_id
+                        )
+                        if not resultat_dce:
+                            print("⚠️ Échec du téléchargement DCE.")
+                            db.rollback()
+                            continue
+
                         chemin_temporaire, nom_fichier = resultat_dce
-                        chemin_minio = uploader_dce_vers_minio(chemin_temporaire, nom_fichier)
+                        chemin_minio = uploader_dce_vers_minio(
+                            chemin_temporaire, nom_fichier
+                        )
+                        if not chemin_minio:
+                            raise RuntimeError("Échec du stockage DCE dans MinIO")
 
-                        db.merge(TenderDocuments(
+                        db.add(TenderDocuments(
                             reference_offre=nouvelle_offre.reference_id,
                             chemin_local_zip=chemin_minio,
                             nom_fichier=nom_fichier,
                         ))
-                        db.commit()  # Sauvegarde atomique : Tender + Alert(s) + TenderDocuments
-                        print(f"🎉 Succès : {nom_fichier} stocké sur MinIO ({chemin_minio}) !")
                     else:
-                        print(f"⚠️ Échec du téléchargement DCE pour {nouvelle_offre.reference_id}. Annulation (rollback).")
-                        db.rollback()
+                        print("📁 DCE déjà disponible.")
+
+                    if automatique:
+                        marquer_matching_global(nouvelle_offre)
+                    db.commit()
+
+                    # Les alertes sont persistées avant tout envoi SMTP.
+                    for item in alertes_a_notifier:
+                        if item["alerte"].email_envoye:
+                            continue
+                        try:
+                            envoye = envoyer_alerte_email(
+                                destinataire=item["email"],
+                                offre_titre=item["titre"],
+                                reference_id=item["reference_id"],
+                                url_source=item["url_source"],
+                            )
+                            if envoye:
+                                item["alerte"].email_envoye = True
+                                item["alerte"].date_envoi_email = datetime.now(timezone.utc)
+                                print(f"   📧 Email envoyé à {item['email']} pour {item['reference_id']}")
+                            else:
+                                print(f"   ⚠️ Email non envoyé pour {item['reference_id']}")
+                        except Exception as e:
+                            print(f"   ⚠️ Échec envoi email à {item['email']} : {e}")
+
+                    db.commit()
                 except Exception as e:
                     db.rollback()
                     print(f"❌ Erreur sur {url_offre} : {e}")
@@ -118,6 +202,8 @@ def tache_scraping_asynchrone():
             browser.close()
             print("\n✅ Extraction terminée.")
     except Exception as e:
+        db.rollback()
         print(f"❌ Erreur globale Celery : {e}")
+        raise
     finally:
         db.close()
