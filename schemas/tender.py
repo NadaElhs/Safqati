@@ -11,6 +11,8 @@ class TenderResponse(BaseModel):
     caution_mad: Optional[Decimal] = None
     date_limite: Optional[datetime] = None
     date_extraction: datetime
+    reference_id: str
+    sous_categories: list[str] | None = None
 
     # TRÈS IMPORTANT : Autorise Pydantic à lire un objet SQLAlchemy (table DB)
     # et à le convertir automatiquement en JSON.

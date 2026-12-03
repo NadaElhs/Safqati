@@ -2,6 +2,7 @@ import os
 import boto3
 from botocore.exceptions import ClientError
 from config import settings
+import uuid
 
 
 def get_minio_client():
@@ -21,31 +22,65 @@ def verifier_ou_creer_bucket(client):
         print(f"🪣 Bucket MinIO '{settings.MINIO_BUCKET}' créé.")
 
 
-def uploader_dce_vers_minio(chemin_local: str, nom_objet: str) -> str:
-    """
-    Envoie un fichier .zip local vers MinIO, supprime la copie locale temporaire,
-    et retourne le chemin S3 sous la forme 'bucket/nom_fichier.zip'.
-    """
+def uploader_dce_vers_minio(
+    chemin_local: str,
+    nom_objet: str
+) -> str:
+
     client = get_minio_client()
     verifier_ou_creer_bucket(client)
 
-    client.upload_file(chemin_local, settings.MINIO_BUCKET, nom_objet)
-    print(f"☁️ Fichier envoyé sur MinIO : {settings.MINIO_BUCKET}/{nom_objet}")
+    # Générer un identifiant unique pour le document
+    identifiant = str(uuid.uuid4())
 
-    # Nettoyage du fichier temporaire local pour ne pas saturer le disque
+    # Construire une clé unique dans MinIO
+    nom_fichier = os.path.basename(nom_objet)
+    cle_objet = f"{identifiant}/{nom_fichier}"
+
+    # Envoyer le fichier vers MinIO
+    client.upload_file(
+        chemin_local,
+        settings.MINIO_BUCKET,
+        cle_objet
+    )
+
+    chemin_s3 = f"{settings.MINIO_BUCKET}/{cle_objet}"
+
+    print(f"Fichier envoyé sur MinIO : {chemin_s3}")
+
+    # Supprimer le fichier temporaire local
     if os.path.exists(chemin_local):
         os.remove(chemin_local)
 
-    return f"{settings.MINIO_BUCKET}/{nom_objet}"
+    return chemin_s3
 
 
-def telecharger_dce_depuis_minio(chemin_s3: str, dossier_destination: str = "/tmp") -> str:
-    """
-    Fonction utilitaire pour le Binôme 2 : télécharge le .zip depuis MinIO
-    pour le décompresser et le parser.
-    """
+def telecharger_dce_depuis_minio(
+    chemin_s3: str,
+    dossier_destination: str = "/tmp"
+) -> str:
+
     client = get_minio_client()
-    bucket, nom_objet = chemin_s3.split("/", 1)
-    chemin_local = os.path.join(dossier_destination, nom_objet)
-    client.download_file(bucket, nom_objet, chemin_local)
+
+    # Séparer le bucket et la clé de l'objet
+    bucket, cle_objet = chemin_s3.split("/", 1)
+
+    # Récupérer uniquement le nom du fichier
+    nom_fichier = os.path.basename(cle_objet)
+
+    # Créer le dossier de destination
+    os.makedirs(dossier_destination, exist_ok=True)
+
+    chemin_local = os.path.join(
+        dossier_destination,
+        nom_fichier
+    )
+
+    # Télécharger le document
+    client.download_file(
+        bucket,
+        cle_objet,
+        chemin_local
+    )
+
     return chemin_local
