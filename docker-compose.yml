@@ -12,6 +12,12 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d marchespublics"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   # 2. Message Broker (Redis)
   redis:
@@ -20,6 +26,11 @@ services:
     restart: unless-stopped
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   # 3. Stockage Objet Cloud (MinIO)
   minio:
@@ -58,9 +69,12 @@ services:
       - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?Definir MINIO_SECRET_KEY dans .env}
       - MINIO_BUCKET=dce-files
     depends_on:
-      - db
-      - redis
-      - minio
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
 
   # 5. Worker asynchrone (Celery + Playwright + Futurs Agents)
   worker:
@@ -90,9 +104,12 @@ services:
       - SMTP_FROM_NAME=Plateforme IA Marchés Publics
 
     depends_on:
-      - db
-      - redis
-      - minio
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
     shm_size: '1gb'
 
 
@@ -118,9 +135,12 @@ services:
       - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?Definir MINIO_SECRET_KEY dans .env}
       - MINIO_BUCKET=dce-files
     depends_on:
-      - db
-      - redis
-      - minio
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started 
 
 volumes:
   pgdata:
