@@ -7,11 +7,11 @@
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-    <div class="auth-wrapper">
+    <div class="auth-wrapper"><aside class="auth-aside"><div class="navbar-brand"><span class="brand-mark">M</span> Marchés Pro</div><div><span class="eyebrow">LA VEILLE AU SERVICE DES PME</span><h1>Identifiez les marchés qui vous correspondent.</h1><p>Centralisez vos opportunités et personnalisez votre veille des marchés publics marocains.</p><div class="aside-line">01 · Veille automatisée</div><div class="aside-line">02 · Sélection personnalisée</div><div class="aside-line">03 · Alertes par email</div></div><small>ESPACE ENTREPRISE · MAROC</small></aside>
         <div class="auth-card">
             <div class="brand-header">
-                <h1>Platform_IA</h1>
-                <p>Veille & Scoring des Marchés Publics</p>
+                <h1>Votre espace entreprise</h1>
+                <p>Connectez-vous pour accéder à vos opportunités.</p>
             </div>
 
             <div class="tabs">
@@ -19,7 +19,7 @@
                 <button id="tab-register" class="tab-btn" onclick="switchTab('register')">Inscription</button>
             </div>
 
-            <div id="auth-alert" class="alert"></div>
+            <div id="auth-alert" class="alert" role="status" aria-live="polite"></div>
 
             <!-- Formulaire Connexion -->
             <form id="login-form">

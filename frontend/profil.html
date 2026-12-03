@@ -7,20 +7,14 @@
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-    <nav class="navbar">
-        <div class="navbar-brand">Platform_IA • Mon Profil</div>
-        <div class="panel-actions">
-            <a href="/" class="btn btn-secondary" style="text-decoration: none;">Tableau de bord</a>
-            <button class="btn btn-danger" onclick="API.logout()">Déconnexion</button>
-        </div>
-    </nav>
+    <nav class="navbar"><a class="navbar-brand" href="/"><span class="brand-mark">M</span><span>Marchés<span class="brand-accent"> Pro</span><small>ESPACE ENTREPRISE</small></span></a><div class="panel-actions"><a href="/" class="nav-link">Tableau de bord</a><a href="/profil" class="nav-link">Mon profil</a><button class="btn btn-secondary" onclick="API.logout()">Déconnexion</button></div></nav>
 
-    <main class="main-container" style="max-width: 720px;">
-        <div id="profile-alert" class="alert"></div>
+    <main class="main-container" style="max-width: 820px;">
+        <header class="page-intro"><span class="eyebrow">PARAMÈTRES</span><h1>Mon profil entreprise</h1><p>Personnalisez les critères utilisés pour sélectionner vos opportunités.</p></header><div id="profile-alert" class="alert" role="status" aria-live="polite"></div>
 
         <section class="panel">
             <div class="panel-header">
-                <h2>Critères de ciblage & Scoring</h2>
+                <h2>Préférences de recherche</h2>
             </div>
 
             <form id="profile-form" style="padding: 24px;">

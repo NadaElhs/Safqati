@@ -3,8 +3,6 @@
    Schéma attendu (TenderResponse) :
      titre, url_source, lieu_execution, estimation_mad, caution_mad,
      date_limite, date_extraction
-   Champs optionnels, affichés seulement s'ils sont présents :
-     reference_id, sous_categories
    Dépend de l'objet global API (getToken, request), défini ailleurs.
    ========================================================================== */
 
@@ -82,8 +80,8 @@ if (!API.getToken()) {
         if (!d) return { classe: "dx-pill--muted", texte: "Non précisée" };
 
         const jours = Math.ceil((d.getTime() - Date.now()) / 86_400_000);
-        if (jours < 0)   return { classe: "dx-pill--muted", texte: "Expirée" };
-        if (jours === 0) return { classe: "dx-pill--red",   texte: "Aujourd’hui" };
+        if (d.getTime() < Date.now())   return { classe: "dx-pill--muted", texte: "Expirée" };
+        if (d.toDateString() === new Date().toDateString()) return { classe: "dx-pill--red",   texte: "Aujourd’hui" };
         if (jours <= 3)  return { classe: "dx-pill--red",   texte: `Dans ${jours} j` };
         if (jours <= 7)  return { classe: "dx-pill--amber", texte: `Dans ${jours} j` };
         return { classe: "dx-pill--green", texte: `Dans ${jours} j` };
@@ -93,48 +91,10 @@ if (!API.getToken()) {
         const d = versDate(offre.date_limite);
         if (!d) return false;
         const jours = Math.ceil((d.getTime() - Date.now()) / 86_400_000);
-        return jours >= 0 && jours <= 7;
+        return d.getTime() >= Date.now() && jours <= 7;
     };
 
     // ---------- Styles (injectés une seule fois) ----------------------------
-
-    function injecterStyles() {
-        if (document.getElementById("dx-styles")) return;
-        const style = document.createElement("style");
-        style.id = "dx-styles";
-        style.textContent = `
-            .dx-toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 14px; }
-            .dx-search { flex:1; min-width:220px; padding:10px 14px; border:1px solid #cbd5e1; border-radius:8px;
-                         font:inherit; background:#fff; color:inherit; }
-            .dx-search:focus-visible, .dx-btn:focus-visible, th.dx-sortable:focus-visible {
-                outline:2px solid #1e293b; outline-offset:2px; }
-            .dx-count { color:#64748b; font-size:.875rem; white-space:nowrap; }
-            .dx-btn { padding:9px 14px; border:1px solid #cbd5e1; border-radius:8px; background:#fff;
-                      color:#1e293b; font:inherit; cursor:pointer; }
-            .dx-btn:hover { background:#f1f5f9; }
-            th.dx-sortable { cursor:pointer; user-select:none; white-space:nowrap; }
-            th.dx-sortable:hover { color:#0f172a; }
-            .dx-arrow { display:inline-block; width:1em; margin-left:4px; font-size:.7em; }
-            .dx-right { text-align:right; white-space:nowrap; }
-            .dx-title { max-width:420px; }
-            .dx-sub { margin-top:2px; font-size:.78rem; color:#64748b; }
-            .dx-tags { margin-top:6px; display:flex; flex-wrap:wrap; gap:4px; }
-            .dx-pill { display:inline-block; margin-top:4px; padding:2px 9px; border-radius:999px;
-                       font-size:.75rem; font-weight:600; }
-            .dx-pill--green { background:#dcfce7; color:#166534; }
-            .dx-pill--amber { background:#fef3c7; color:#92400e; }
-            .dx-pill--red   { background:#fee2e2; color:#991b1b; }
-            .dx-pill--muted { background:#f1f5f9; color:#64748b; }
-            .dx-message { text-align:center; padding:36px 12px; color:#64748b; }
-            .dx-error { color:#dc2626; }
-            .dx-skel { display:block; height:14px; border-radius:6px;
-                       background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 37%,#f1f5f9 63%);
-                       background-size:400% 100%; animation:dx-shimmer 1.2s ease infinite; }
-            @keyframes dx-shimmer { 0% { background-position:100% 0; } 100% { background-position:0 0; } }
-            @media (prefers-reduced-motion: reduce) { .dx-skel { animation:none; } }
-        `;
-        document.head.appendChild(style);
-    }
 
     // ---------- Rendu -------------------------------------------------------
 
@@ -188,7 +148,7 @@ if (!API.getToken()) {
         const q = state.query.trim().toLowerCase();
         const liste = q
             ? state.offres.filter((o) =>
-                [o.titre, o.lieu_execution, o.reference_id].some((v) => String(v ?? "").toLowerCase().includes(q)))
+                [o.titre, o.lieu_execution].some((v) => String(v ?? "").toLowerCase().includes(q)))
             : [...state.offres];
 
         const col = COLUMNS.find((c) => c.key === state.sortKey) || COLUMNS[0];
@@ -208,17 +168,9 @@ if (!API.getToken()) {
     function ligneOffre(offre) {
         const echeance = etatEcheance(offre.date_limite);
 
-        const reference = offre.reference_id
-            ? `<div class="dx-sub">Réf. ${escapeHTML(offre.reference_id)}</div>` : "";
-
-        const badges = Array.isArray(offre.sous_categories) && offre.sous_categories.length
-            ? `<div class="dx-tags">${offre.sous_categories
-                .map((c) => `<span class="badge">${escapeHTML(c)}</span>`).join("")}</div>`
-            : "";
-
         return `
             <tr>
-                <td class="dx-title"><strong>${escapeHTML(offre.titre)}</strong>${reference}${badges}</td>
+                <td class="dx-title"><strong>${escapeHTML(offre.titre)}</strong></td>
                 <td>${escapeHTML(offre.lieu_execution || "—")}</td>
                 <td class="dx-right">${montant(offre.estimation_mad)}</td>
                 <td class="dx-right">${montant(offre.caution_mad)}</td>
@@ -332,7 +284,6 @@ if (!API.getToken()) {
         }
         table = tbody.closest("table");
 
-        injecterStyles();
         creerBarreOutils();
         rendreEntete();
 

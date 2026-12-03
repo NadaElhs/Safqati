@@ -68,8 +68,8 @@ document.getElementById("register-form").addEventListener("submit", async (e) =>
             method: "POST",
             body: JSON.stringify(payload)
         });
-        afficherAlerte("Compte créé avec succès ! Vous pouvez maintenant vous connecter.", "success");
         switchTab("login");
+        afficherAlerte("Compte créé avec succès ! Vous pouvez maintenant vous connecter.", "success");
         document.getElementById("login-email").value = payload.email;
     } catch (err) {
         afficherAlerte(err.message, "error");
