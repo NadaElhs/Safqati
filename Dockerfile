@@ -1,6 +1,11 @@
 # L'image officielle de Playwright (inclut Python, Chromium et toutes les dépendances système)
 FROM mcr.microsoft.com/playwright/python:v1.49.0-jammy
 
+# Tesseract avec toutes les langues
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    tesseract-ocr tesseract-ocr-fra tesseract-ocr-ara tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # On copie le fichier des dépendances

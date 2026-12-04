@@ -11,3 +11,7 @@ bcrypt
 pyjwt
 python-dotenv
 boto3
+pymupdf
+pytesseract
+Pillow
+docling

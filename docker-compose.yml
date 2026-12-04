@@ -66,7 +66,7 @@ services:
     image: platform_ia_app:latest
     container_name: platform_ia_celery_worker
     restart: unless-stopped
-    command: celery -A services.celery_worker.celery_app worker --loglevel=info
+    command: celery -A services.celery_worker.celery_app worker --loglevel=info --concurrency=1
     volumes:
       - .:/app
       - ./dce_telecharges:/app/dce_telecharges
@@ -79,6 +79,13 @@ services:
       - MINIO_ACCESS_KEY=admin
       - MINIO_SECRET_KEY=secretpassword
       - MINIO_BUCKET=dce-files
+      - DCE_NOM=${DCE_NOM}
+      - DCE_PRENOM=${DCE_PRENOM}
+      - DCE_EMAIL=${DCE_EMAIL}
+      - DCE_RAISON_SOCIALE=${DCE_RAISON_SOCIALE}
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     depends_on:
       - db
       - redis
