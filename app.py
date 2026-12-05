@@ -4,7 +4,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from database import engine, Base
 import models  # Assure que toutes les tables sont enregistrées avant create_all
-from routers import tenders_router , auth_router , profile_router
+from routers import tenders_router, auth_router, profile_router, analysis_router
 # from routers import auth_router  # <-- Prêt pour votre code d'authentification
 
 # Initialisation des tables en base de données
@@ -25,6 +25,7 @@ app.add_middleware(
 app.include_router(tenders_router)
 app.include_router(auth_router)  
 app.include_router(profile_router)
+app.include_router(analysis_router)
 
 app.mount("/static", StaticFiles(directory="frontend"), name="static")
 

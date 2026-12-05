@@ -5,11 +5,27 @@ from schemas.company import (
     CompanyProfileUpdate,
 )
 from schemas.alert import AlertResponse , AlertUpdate
+from schemas.extraction import (
+    DonneesExtraites,
+    DonneesExtraitesLLM,
+    FacteurGoNoGo,
+    GoNoGoResponse,
+    SourceChamp,
+    TenderAnalysisResponse,
+    TexteIn,
+)
 __all__ = [
     "TenderResponse",
     "CompanyAccountCreate",
     "CompanyAccountResponse",
     "CompanyProfileUpdate",
     "AlertResponse",
-    "AlertUpdate"
+    "AlertUpdate",
+    "DonneesExtraites",
+    "DonneesExtraitesLLM",
+    "FacteurGoNoGo",
+    "GoNoGoResponse",
+    "SourceChamp",
+    "TexteIn",
+    "TenderAnalysisResponse",
 ]
