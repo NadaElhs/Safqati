@@ -78,5 +78,35 @@
         try { await API.request('/api/lancer-extraction',{method:'POST'});notice('status-alert','Veille demandée. Le traitement est asynchrone : actualisez le tableau pour consulter les nouvelles offres.'); }
         catch(err) { notice('status-alert',err.status===404?'Configurez votre profil avant de lancer une veille.':err.message,true); }
     });
+    $('launch-parsing').onclick = () =>
+    withButton($('launch-parsing'), async () => {
+
+        notice(
+            'status-alert',
+            'Envoi de la demande de préparation des DCE…'
+        );
+
+        try {
+
+            await API.request('/api/lancer-parsing', {
+                method: 'POST'
+            });
+
+            notice(
+                'status-alert',
+                'La préparation de vos DCE a été lancée.'
+            );
+
+        } catch (err) {
+
+            notice(
+                'status-alert',
+                err.message,
+                true
+            );
+
+        }
+
+    });
     load();
 })();

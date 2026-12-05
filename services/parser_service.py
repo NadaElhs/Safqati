@@ -703,7 +703,10 @@ def _cle_zip_depuis_chemin(chemin_local_zip: str) -> str:
     return chemin_local_zip.split("/", 1)[1] if "/" in chemin_local_zip else chemin_local_zip
 
 
-def traiter_en_attente(avec_tableaux: bool = True) -> list[dict]:
+def traiter_en_attente(
+    avec_tableaux: bool = True,
+    id_profil: str | None = None
+) -> list[dict]:
     """
     Traite toutes les lignes tender_documents au statut A_PARSER :
       - parse le ZIP (ou relit le .md s'il existe déjà dans MinIO),
@@ -713,12 +716,24 @@ def traiter_en_attente(avec_tableaux: bool = True) -> list[dict]:
     """
     # Imports ici : ce module reste utilisable en ligne de commande sans la base
     from database import SessionLocal
-    from models import TenderDocuments
+    from models import TenderDocuments, Alert
 
     bilan: list[dict] = []
     db = SessionLocal()
     try:
-        lignes = db.query(TenderDocuments).filter(TenderDocuments.status == STATUT_A_PARSER).all()
+        requete = db.query(TenderDocuments).filter(
+            TenderDocuments.status == STATUT_A_PARSER
+        )
+
+        if id_profil is not None:
+            requete = requete.join(
+                Alert,
+                Alert.reference_offre == TenderDocuments.reference_offre
+            ).filter(
+                Alert.id_profil == id_profil
+            )
+
+        lignes = requete.all()
         log(f"{len(lignes)} DCE à parser (statut {STATUT_A_PARSER}).")
 
         for ligne in lignes:
@@ -726,14 +741,22 @@ def traiter_en_attente(avec_tableaux: bool = True) -> list[dict]:
             try:
                 cle_zip = _cle_zip_depuis_chemin(ligne.chemin_local_zip)
 
+                pret = False
+
                 if deja_traite(cle_zip):
-                    # Le .md existe déjà (ex. écriture en base interrompue) : inutile de tout reparser
+
                     consolide = lire_markdown_consolide(cle_zip)
+
                     m = re.search(r"fichiers_ok=(\d+)", consolide[:500])
+
                     pret = bool(m and int(m.group(1)) > 0)
-                else:
+
+                if not pret:
+
                     res = parser_dce(cle_zip, avec_tableaux)
+
                     consolide = res["consolide"]
+
                     pret = res["manifest"]["pret_pour_analyse"]
 
                 ligne.contenu_markdown = consolide

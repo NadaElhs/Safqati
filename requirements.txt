@@ -12,3 +12,7 @@ pyjwt
 python-dotenv
 boto3
 dotenv
+docling
+pymupdf
+pytesseract
+Pillow

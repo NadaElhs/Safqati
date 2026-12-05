@@ -78,7 +78,6 @@ services:
 
   # 5. Worker asynchrone (Celery + Playwright + Futurs Agents)
   worker:
-    build: .
     image: platform_ia_app:latest
     env_file:
       - .env
@@ -115,7 +114,6 @@ services:
 
   # 6. Planificateur de la veille automatique (Celery Beat)
   beat:
-    build: .
     image: platform_ia_app:latest
     container_name: platform_ia_celery_beat
     restart: unless-stopped

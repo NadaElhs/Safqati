@@ -208,8 +208,12 @@ def executer_scraping(id_profil=None, automatique=False):
     finally:
         db.close()
         
-@celery_app.task(time_limit=3 * 3600, soft_time_limit=3 * 3600 - 60)
-def tache_parsing_asynchrone():
-    # Import ici : Docling/Tesseract ne sont chargés que quand cette tâche tourne
+@celery_app.task(
+    time_limit=3 * 3600,
+    soft_time_limit=3 * 3600 - 60
+)
+def tache_parsing_asynchrone(id_profil: str):
+
     from services.parser_service import traiter_en_attente
-    return traiter_en_attente()
+
+    return traiter_en_attente(id_profil=id_profil)
