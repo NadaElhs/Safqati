@@ -18,8 +18,11 @@ class Settings:
     MARCHEFACILE_EMAIL: str = os.environ["MARCHEFACILE_EMAIL"]
     MARCHEFACILE_PASSWORD: str = os.environ["MARCHEFACILE_PASSWORD"]
 
-    # Dossier de téléchargement
-    DOSSIER_TELECHARGEMENT: str = "/app/dce_telecharges"
+    # Dossier de téléchargement (monté en volume dans Docker)
+    DOSSIER_TELECHARGEMENT: str = os.getenv(
+        "DOSSIER_TELECHARGEMENT",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "dce_telecharges"),
+    )
 
     # Authentification JWT
     SECRET_KEY: str = os.environ["SECRET_KEY"]
@@ -39,6 +42,10 @@ class Settings:
     SMTP_PASSWORD: str = os.environ["SMTP_PASSWORD"]
     SMTP_FROM_NAME: str = os.environ["SMTP_FROM_NAME"]
 
+
+    # Extraction IA / LLM (Binôme 3)
+    OLLAMA_HOST: str = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+    OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
 
 settings = Settings()
 
