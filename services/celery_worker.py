@@ -1,3 +1,6 @@
+from sqlalchemy import select
+from models.tender import StatutDCE
+from services.extraction_service import analyser_dce
 import os
 from celery import Celery
 from playwright.sync_api import sync_playwright
@@ -217,3 +220,47 @@ def tache_parsing_asynchrone(id_profil: str):
     from services.parser_service import traiter_en_attente
 
     return traiter_en_attente(id_profil=id_profil)
+
+
+@celery_app.task
+def tache_analyser_dce(reference_offre: str) -> str:
+    """Tache Celery (Binome 3) : analyse un DCE precis identifie par reference_offre."""
+    db = SessionLocal()
+    try:
+        dce = db.scalars(
+            select(TenderDocuments)
+            .where(TenderDocuments.reference_offre == reference_offre)
+            .with_for_update(skip_locked=True)
+            .limit(1)
+        ).first()
+        if dce is None:
+            return f"DCE introuvable ou verrouille pour {reference_offre}"
+        if dce.status == StatutDCE.A_PARSER.value:
+            return f"DCE {reference_offre} encore en statut A_PARSER"
+        analyser_dce(db, dce)
+        return f"DCE {reference_offre} -> {dce.status}"
+    finally:
+        db.close()
+
+
+@celery_app.task
+def tache_analyser_dce_en_attente() -> int:
+    """Tache Celery (Binome 3) : traite tous les DCE ayant le statut A_ANALYSER."""
+    traites = 0
+    while True:
+        db = SessionLocal()
+        try:
+            dce = db.scalars(
+                select(TenderDocuments)
+                .where(TenderDocuments.status == StatutDCE.A_ANALYSER.value)
+                .order_by(TenderDocuments.date_telechargement)
+                .with_for_update(skip_locked=True)
+                .limit(1)
+            ).first()
+            if dce is None:
+                break
+            analyser_dce(db, dce)
+            traites += 1
+        finally:
+            db.close()
+    return traites

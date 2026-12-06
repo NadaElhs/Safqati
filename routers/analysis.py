@@ -65,7 +65,7 @@ def extraire_texte(
 
 
 @router.get(
-    "/tenders/{reference_offre}/analysis",
+    "/tenders/{reference_offre:path}/analysis",
     response_model=TenderAnalysisResponse,
     summary="Retourne le statut et les entités extraites d'un DCE",
 )
@@ -78,7 +78,7 @@ def lire_analyse_dce(
 
 
 @router.post(
-    "/tenders/{reference_offre}/analyser",
+    "/tenders/{reference_offre:path}/analyser",
     summary="Lance l'analyse IA d'un DCE (asynchrone via Celery par défaut)",
 )
 def lancer_analyse_dce(
@@ -120,7 +120,7 @@ def lancer_analyse_batch(
 
 
 @router.get(
-    "/tenders/{reference_offre}/go-nogo",
+    "/tenders/{reference_offre:path}/go-nogo",
     response_model=GoNoGoResponse,
     summary="Calcule le score Go/No-Go et les facteurs explicatifs pour l'entreprise connectée",
 )
