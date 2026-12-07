@@ -36,7 +36,7 @@
                         viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
                         stroke-linejoin="round" aria-hidden="true">
                         <path d="M10 4H4v16h6M14 8l4 4-4 4M8 12h10" />
-                    </svg> Déconnexion</button><small class="version">MARCHÉSPRO / V2</small>
+                    </svg> Déconnexion</button><small class="version">SAFQATI / V3</small>
             </div>
         </aside>
         <div class="workspace">
@@ -106,6 +106,21 @@
 
                                 </svg>
                                 Préparer mes DCE
+                            </button>
+                            <!-- Module C : Analyse IA -->
+                            <button class="btn white" id="launch-analysis">
+                                <svg width="20" height="20"
+                                    viewBox="0 0 24 24" fill="none"
+                                    stroke="currentColor" stroke-width="1.7"
+                                    stroke-linecap="round" stroke-linejoin="round"
+                                    aria-hidden="true">
+
+                                    <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+                                    <circle cx="12" cy="12" r="6"/>
+                                    <circle cx="12" cy="12" r="2"/>
+
+                                </svg>
+                                Analyser mes DCE
                             </button>
 
                         </div>
@@ -187,6 +202,10 @@
                                     <th>Estimation</th>
                                     <th>Caution</th>
                                     <th>Date limite</th>
+                                    <th>État du DCE</th>
+                                    <th>Score</th>
+                                    <th>Décision</th>
+                                    <th>Analyse</th>
                                     <th>Source</th>
                                 </tr>
                             </thead>
@@ -200,6 +219,22 @@
             <footer>safqati <span>·</span> Plateforme de veille des marchés publics marocains</footer>
         </div>
     </div>
+    <dialog id="analysis-dialog" class="analysis-dialog">
+
+        <div class="analysis-header">
+            <div>
+                <div class="eyebrow">ANALYSE DOCUMENTAIRE</div>
+                <h2 id="analysis-title">Détails du marché</h2>
+            </div>
+
+            <button class="btn secondary" id="close-analysis">
+                Fermer
+            </button>
+        </div>
+
+        <div id="analysis-content"></div>
+
+    </dialog>
     <script src="/static/js/api.js?v=2"></script>
     <script src="/static/js/dashboard.js?v=2"></script>
 </body>

@@ -105,6 +105,11 @@ services:
       - SMTP_USER=${SMTP_USER:?Definir SMTP_USER dans .env}
       - SMTP_PASSWORD=${SMTP_PASSWORD:?Definir SMTP_PASSWORD dans .env}
       - SMTP_FROM_NAME=Plateforme IA Marchés Publics
+      - OLLAMA_HOST=http://host.docker.internal:11434
+      - OLLAMA_MODEL=llama3.2:3b
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
     depends_on:
       db:

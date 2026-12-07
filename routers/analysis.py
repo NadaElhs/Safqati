@@ -3,7 +3,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Company, CompanyAccount, Tender, TenderDocuments
+from models import Company, CompanyAccount, Tender, TenderDocuments, Alert
 from models.tender import StatutDCE
 from routers.auth import get_current_user
 from schemas.extraction import (
@@ -20,16 +20,36 @@ from services.llm_service import verifier_sante_ollama
 router = APIRouter(prefix="/api", tags=["Analyse IA (Binôme 3)"])
 
 
-def _dce_ou_404(db: Session, reference_offre: str) -> TenderDocuments:
+def _dce_ou_404(
+    db: Session,
+    reference_offre: str,
+    current_user: CompanyAccount
+) -> TenderDocuments:
+
     dce = (
         db.query(TenderDocuments)
-        .filter(TenderDocuments.reference_offre == reference_offre)
+        .join(
+            Alert,
+            Alert.reference_offre == TenderDocuments.reference_offre
+        )
+        .join(
+            Company,
+            Company.id_profil == Alert.id_profil
+        )
+        .filter(
+            TenderDocuments.reference_offre == reference_offre,
+            Company.id_compte == current_user.id_compte
+        )
         .first()
     )
-    if dce is None:
-        raise HTTPException(status_code=404, detail="DCE introuvable pour cette référence")
-    return dce
 
+    if dce is None:
+        raise HTTPException(
+            status_code=404,
+            detail="DCE introuvable dans vos offres compatibles"
+        )
+
+    return dce
 
 @router.get("/sante", summary="Vérifie l'API, PostgreSQL et Ollama")
 def sante(db: Session = Depends(get_db)):
@@ -74,7 +94,7 @@ def lire_analyse_dce(
     db: Session = Depends(get_db),
     current_user: CompanyAccount = Depends(get_current_user),
 ):
-    return _dce_ou_404(db, reference_offre)
+    return _dce_ou_404(db, reference_offre, current_user)
 
 
 @router.post(
@@ -87,7 +107,7 @@ def lancer_analyse_dce(
     db: Session = Depends(get_db),
     current_user: CompanyAccount = Depends(get_current_user),
 ):
-    dce = _dce_ou_404(db, reference_offre)
+    dce = _dce_ou_404(db, reference_offre, current_user)
     if dce.status == StatutDCE.A_PARSER.value:
         raise HTTPException(
             status_code=409,
@@ -107,15 +127,58 @@ def lancer_analyse_dce(
 
 @router.post(
     "/tenders/analyser-en-attente",
-    summary="Lance l'analyse Celery sur tous les DCE en statut A_ANALYSER",
+    status_code=202,
+    summary="Lance l'analyse IA des DCE de l'entreprise connectée"
 )
 def lancer_analyse_batch(
     current_user: CompanyAccount = Depends(get_current_user),
+    db: Session = Depends(get_db)
 ):
-    tache = tache_analyser_dce_en_attente.delay()
+
+    profil = db.query(Company).filter(
+        Company.id_compte == current_user.id_compte
+    ).first()
+
+    if not profil:
+        raise HTTPException(
+            status_code=404,
+            detail="Profil entreprise introuvable"
+        )
+
+    dces = (
+        db.query(TenderDocuments)
+        .join(
+            Alert,
+            Alert.reference_offre == TenderDocuments.reference_offre
+        )
+        .filter(
+            Alert.id_profil == profil.id_profil,
+            TenderDocuments.status == StatutDCE.A_ANALYSER.value
+        )
+        .all()
+    )
+
+    if not dces:
+        return {
+            "message": "Aucun DCE en attente d'analyse",
+            "nombre_dce": 0,
+            "task_ids": []
+        }
+
+    task_ids = []
+
+    for dce in dces:
+
+        tache = tache_analyser_dce.delay(
+            dce.reference_offre
+        )
+
+        task_ids.append(tache.id)
+
     return {
-        "message": "Analyse des DCE en attente lancée",
-        "task_id": tache.id,
+        "message": f"Analyse IA lancée pour {len(dces)} DCE",
+        "nombre_dce": len(dces),
+        "task_ids": task_ids
     }
 
 
@@ -129,7 +192,7 @@ def evaluer_gonogo_dce(
     db: Session = Depends(get_db),
     current_user: CompanyAccount = Depends(get_current_user),
 ):
-    dce = _dce_ou_404(db, reference_offre)
+    dce = _dce_ou_404(db, reference_offre, current_user)
     if not dce.donnees_extraites:
         raise HTTPException(
             status_code=409,
